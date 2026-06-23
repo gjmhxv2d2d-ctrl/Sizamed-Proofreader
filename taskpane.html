@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>House Style Proofreader</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      font-size: 13px;
+      color: #333;
+      background: #fafafa;
+    }
+    header {
+      background: #2b579a;
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header span { font-size: 11px; font-weight: 400; opacity: 0.8; }
+    .section {
+      background: #fff;
+      border-bottom: 1px solid #e0e0e0;
+      padding: 12px 14px;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      margin-bottom: 8px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 8px;
+      border-radius: 4px;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 6px;
+    }
+    .btn-primary { background: #2b579a; color: #fff; }
+    .btn-primary:hover { background: #1e3f72; }
+    .btn-secondary { background: #fff; color: #2b579a; border: 1px solid #2b579a; }
+    .btn-secondary:hover { background: #f0f4fb; }
+    .btn-danger { background: #fff; color: #a32d2d; border: 1px solid #a32d2d; }
+    .btn-danger:hover { background: #fce8e8; }
+    .btn-sm {
+      display: inline-block;
+      width: auto;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 500;
+      border-radius: 3px;
+      margin-bottom: 0;
+    }
+    .stats {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-weight: 500;
+    }
+    .badge-green { background: #e8f3de; color: #3b6d11; }
+    .badge-amber { background: #faeeda; color: #633806; }
+    .badge-gray  { background: #f0f0f0; color: #555; }
+    .change-list { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow-y: auto; }
+    .change-item {
+      background: #f5f5f5;
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .change-item.flag { background: #faeeda; }
+    .change-from { color: #a32d2d; text-decoration: line-through; }
+    .change-arrow { color: #aaa; }
+    .change-to { color: #3b6d11; font-weight: 500; }
+    .change-count { color: #888; margin-left: auto; }
+    .rule-list { display: flex; flex-direction: column; gap: 5px; max-height: 200px; overflow-y: auto; }
+    .rule-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f5f5f5;
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 11px;
+    }
+    .rule-row input {
+      flex: 1;
+      font-size: 11px;
+      font-family: inherit;
+      background: transparent;
+      border: none;
+      color: #333;
+      min-width: 30px;
+    }
+    .rule-row input:focus { outline: none; }
+    .rule-del {
+      background: none;
+      border: none;
+      color: #bbb;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      padding: 0 2px;
+    }
+    .rule-del:hover { color: #a32d2d; }
+    .rule-type {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .rt-sub  { background: #e6f1fb; color: #185fa5; }
+    .rt-flag { background: #faeeda; color: #633806; }
+    .rt-term { background: #e8f3de; color: #3b6d11; }
+    .add-area { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .add-row { display: flex; gap: 5px; }
+    .add-row input, .add-row select {
+      flex: 1;
+      font-size: 12px;
+      font-family: inherit;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 5px 7px;
+      background: #fff;
+      color: #333;
+    }
+    .add-row select { flex: 0 0 auto; }
+    .empty { color: #aaa; font-size: 12px; font-style: italic; text-align: center; padding: 10px 0; }
+    #status {
+      padding: 8px 14px;
+      font-size: 12px;
+      color: #555;
+      background: #f0f4fb;
+      border-bottom: 1px solid #dde5f0;
+      min-height: 34px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  House Style Proofreader
+  <span>medico-legal</span>
+</header>
+
+<div id="status">Ready. Click "Run proofreading" to begin.</div>
+
+<div class="section">
+  <button class="btn btn-primary" onclick="runProof()">▶ Run proofreading</button>
+  <div id="stats" class="stats" style="display:none"></div>
+  <div id="changeList" class="change-list" style="display:none"></div>
+  <div id="acceptReject" style="display:none; margin-top:8px;">
+    <button class="btn btn-secondary" onclick="acceptAll()">✔ Accept all changes</button>
+    <button class="btn btn-danger" onclick="rejectAll()">✖ Reject all changes</button>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">House style rules <span id="ruleCount" class="badge badge-gray" style="font-size:10px; padding:1px 7px; margin-left:4px">0</span></div>
+  <div class="rule-list" id="ruleList"></div>
+  <div class="add-area">
+    <div class="add-row">
+      <input id="addFrom" placeholder="Find phrase…"/>
+      <input id="addTo" placeholder="Replace with… (blank = flag only)"/>
+    </div>
+    <div class="add-row">
+      <select id="addType">
+        <option value="sub">Substitution</option>
+        <option value="term">Terminology</option>
+        <option value="flag">Flag for review</option>
+      </select>
+      <button class="btn btn-secondary btn-sm" onclick="addRule()" style="flex:1">+ Add rule</button>
+    </div>
+  </div>
+  <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+    <button class="btn btn-secondary btn-sm" onclick="exportRules()">⬇ Export rules</button>
+    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importFile').click()">⬆ Import rules</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importRules(event)"/>
+  </div>
+</div>
+
+<script>
+Office.onReady(function(info) {
+  if (info.host === Office.HostType.Word) {
+    renderRules();
+    setStatus('Add-in loaded. Ready to proofread.');
+  }
+});
+
+const STORAGE_KEY = 'houseStyleRules';
+
+let rules = loadRules();
+let lastResults = [];
+
+function loadRules() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return [
+    {id:1, from:'the patient',    to:'the examinee',       type:'sub'},
+    {id:2, from:'patient',        to:'examinee',           type:'term'},
+    {id:3, from:'suffered from',  to:'presented with',     type:'sub'},
+    {id:4, from:'complained of',  to:'reported',           type:'sub'},
+    {id:5, from:'normal',         to:'within normal limits', type:'term'},
+    {id:6, from:'it is clear that', to:'',                 type:'flag'},
+    {id:7, from:'obviously',      to:'',                   type:'flag'},
+    {id:8, from:'clearly',        to:'',                   type:'flag'},
+  ];
+}
+
+let nextId = rules.reduce((m,r)=>Math.max(m,r.id),0) + 1;
+
+function saveRules() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(rules));
+}
+
+function setStatus(msg) {
+  document.getElementById('status').textContent = msg;
+}
+
+function renderRules() {
+  const el = document.getElementById('ruleList');
+  document.getElementById('ruleCount').textContent = rules.length;
+  if (!rules.length) {
+    el.innerHTML = '<div class="empty">No rules yet — add one below.</div>';
+    return;
+  }
+  el.innerHTML = rules.map(r => `
+    <div class="rule-row">
+      <input value="${esc(r.from)}" onchange="updateRule(${r.id},'from',this.value)" placeholder="Find…"/>
+      <span style="color:#ccc">→</span>
+      <input value="${esc(r.to)}" onchange="updateRule(${r.id},'to',this.value)" placeholder="${r.type==='flag'?'(flagged)':'Replace…'}"/>
+      <span class="rule-type ${r.type==='sub'?'rt-sub':r.type==='term'?'rt-term':'rt-flag'}">${r.type}</span>
+      <button class="rule-del" onclick="deleteRule(${r.id})" title="Remove rule">×</button>
+    </div>`).join('');
+}
+
+function esc(s){ return (s||'').replace(/"/g,'&quot;'); }
+function updateRule(id, field, val){ const r=rules.find(r=>r.id===id); if(r){r[field]=val; saveRules();} }
+function deleteRule(id){ rules=rules.filter(r=>r.id!==id); saveRules(); renderRules(); }
+
+function addRule() {
+  const from = document.getElementById('addFrom').value.trim();
+  const to   = document.getElementById('addTo').value.trim();
+  const type = document.getElementById('addType').value;
+  if (!from) { setStatus('Please enter a phrase to find.'); return; }
+  rules.push({id: nextId++, from, to, type});
+  saveRules();
+  renderRules();
+  document.getElementById('addFrom').value = '';
+  document.getElementById('addTo').value = '';
+  setStatus(`Rule added: "${from}"`);
+}
+
+function exportRules() {
+  const blob = new Blob([JSON.stringify(rules, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'house-style-rules.json';
+  a.click();
+}
+
+function importRules(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!Array.isArray(imported)) throw new Error('Invalid format');
+      rules = imported;
+      nextId = rules.reduce((m,r)=>Math.max(m,r.id),0) + 1;
+      saveRules();
+      renderRules();
+      setStatus(`Imported ${rules.length} rules.`);
+    } catch(err) {
+      setStatus('Import failed: invalid JSON file.');
+    }
+  };
+  reader.readAsText(file);
+  evt.target.value = '';
+}
+
+async function runProof() {
+  setStatus('Scanning document…');
+  document.getElementById('stats').style.display = 'none';
+  document.getElementById('changeList').style.display = 'none';
+  document.getElementById('acceptReject').style.display = 'none';
+  lastResults = [];
+
+  try {
+    await Word.run(async context => {
+      const body = context.document.body;
+      body.load('text');
+      await context.sync();
+
+      const sortedRules = [...rules].sort((a,b) => b.from.length - a.from.length);
+      const changeCounts = {};
+      let subTotal = 0, flagTotal = 0;
+
+      for (const rule of sortedRules) {
+        if (!rule.from.trim()) continue;
+
+        const results = body.search(rule.from, {
+          matchCase: false,
+          matchWholeWord: false
+        });
+        results.load('items');
+        await context.sync();
+
+        if (!results.items.length) continue;
+
+        const label = rule.from.toLowerCase();
+        changeCounts[label] = changeCounts[label] || {rule, count: 0};
+        changeCounts[label].count += results.items.length;
+
+        for (const range of results.items) {
+          if (rule.type === 'flag') {
+            range.font.highlightColor = '#FFD966';
+            flagTotal++;
+          } else {
+            range.insertText(rule.to, Word.InsertLocation.replace);
+            subTotal++;
+          }
+        }
+        await context.sync();
+      }
+
+      lastResults = Object.values(changeCounts);
+
+      const statsEl = document.getElementById('stats');
+      statsEl.style.display = 'flex';
+      statsEl.innerHTML =
+        `<span class="badge badge-green">${subTotal} substitution${subTotal!==1?'s':''}</span>` +
+        `<span class="badge badge-amber">${flagTotal} flag${flagTotal!==1?'s':''}</span>`;
+
+      const listEl = document.getElementById('changeList');
+      if (lastResults.length) {
+        listEl.style.display = 'flex';
+        listEl.innerHTML = lastResults.map(({rule, count}) =>
+          rule.type === 'flag'
+            ? `<div class="change-item flag">⚑ <span style="color:#633806">${rule.from}</span><span class="change-count">×${count}</span></div>`
+            : `<div class="change-item"><span class="change-from">${rule.from}</span><span class="change-arrow">→</span><span class="change-to">${rule.to}</span><span class="change-count">×${count}</span></div>`
+        ).join('');
+      }
+
+      if (subTotal > 0 || flagTotal > 0) {
+        document.getElementById('acceptReject').style.display = 'block';
+      }
+
+      setStatus(`Done. ${subTotal} substitution${subTotal!==1?'s':''}, ${flagTotal} flagged phrase${flagTotal!==1?'s':''}.`);
+    });
+  } catch(err) {
+    setStatus('Error: ' + err.message);
+  }
+}
+
+async function acceptAll() {
+  try {
+    await Word.run(async context => {
+      const body = context.document.body;
+      const highlighted = body.search('*', { matchWildcards: true });
+      highlighted.load('items');
+      await context.sync();
+      for (const r of highlighted.items) {
+        r.font.highlightColor = null;
+      }
+      await context.sync();
+    });
+    document.getElementById('acceptReject').style.display = 'none';
+    setStatus('All changes accepted and highlights cleared.');
+  } catch(err) {
+    setStatus('Error clearing highlights: ' + err.message);
+  }
+}
+
+async function rejectAll() {
+  setStatus('Rejecting: please use Word\'s Undo (Ctrl+Z) to reverse all substitutions made in this session.');
+}
+</script>
+</body>
+</html>
